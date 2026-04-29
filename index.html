@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Geiger Beep Tuner</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 48px 24px;
+  }
+
+  .container {
+    max-width: 520px;
+    width: 100%;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: #86868b;
+    margin-bottom: 40px;
+    line-height: 1.5;
+  }
+
+  .section {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #86868b;
+    margin-bottom: 16px;
+  }
+
+  .field {
+    margin-bottom: 20px;
+  }
+
+  .field:last-child { margin-bottom: 0; }
+
+  .field label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: #1d1d1f;
+    margin-bottom: 8px;
+  }
+
+  .field .hint {
+    font-size: 12px;
+    color: #86868b;
+    margin-top: 4px;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: #e5e5ea;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #0071e3;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    transition: transform 0.15s ease;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+
+  .value-display {
+    font-size: 32px;
+    font-weight: 600;
+    color: #1d1d1f;
+    text-align: center;
+    margin: 8px 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .value-unit {
+    font-size: 16px;
+    font-weight: 400;
+    color: #86868b;
+  }
+
+  .wave-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .wave-btn {
+    padding: 10px 0;
+    border: 2px solid #e5e5ea;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1d1d1f;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+  }
+
+  .wave-btn:hover { border-color: #0071e3; color: #0071e3; }
+  .wave-btn.active { border-color: #0071e3; background: #0071e3; color: #fff; }
+
+  .proximity-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  .prox-btn {
+    padding: 12px 0;
+    border: 2px solid #e5e5ea;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d1d1f;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+  }
+
+  .prox-btn:hover { border-color: #0071e3; color: #0071e3; }
+  .prox-btn.active { border-color: #0071e3; background: #0071e3; color: #fff; }
+
+  .play-stop-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .play-btn, .stop-btn {
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .play-btn { background: #30d158; color: #fff; }
+  .play-btn:hover { background: #28b84c; }
+  .stop-btn { background: #ff3b30; color: #fff; }
+  .stop-btn:hover { background: #e0332b; }
+  .play-btn:active, .stop-btn:active { transform: scale(0.97); }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #f5f5f7;
+    margin-top: 16px;
+    font-size: 13px;
+    color: #86868b;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #86868b;
+  }
+
+  .status-dot.active {
+    background: #30d158;
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #6e6e73;
+    padding: 4px 0;
+  }
+
+  .info-row span:last-child {
+    font-weight: 500;
+    color: #1d1d1f;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Geiger Beep Tuner</h1>
+  <p class="subtitle">Pick a frequency and wave type, then tap a proximity level to hear the Geiger cadence.</p>
+
+  <div class="section">
+    <div class="section-title">Frequency</div>
+    <div class="field">
+      <div class="value-display" id="freqDisplay">2800 <span class="value-unit">Hz</span></div>
+      <input type="range" id="freqSlider" min="500" max="5000" value="2800" step="100">
+      <div style="display:flex;justify-content:space-between;margin-top:4px;">
+        <span class="hint">500 Hz</span>
+        <span class="hint">5000 Hz</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Wave Type</div>
+    <div class="wave-options">
+      <button class="wave-btn active" data-wave="square" onclick="setWave(this)">Square</button>
+      <button class="wave-btn" data-wave="sine" onclick="setWave(this)">Sine</button>
+      <button class="wave-btn" data-wave="triangle" onclick="setWave(this)">Triangle</button>
+      <button class="wave-btn" data-wave="sawtooth" onclick="setWave(this)">Sawtooth</button>
+    </div>
+
+  </div>
+
+  <div class="section">
+    <div class="section-title">Proximity — tap to hear cadence</div>
+    <div class="proximity-grid">
+      <button class="prox-btn" onclick="selectProx(this, 10)">10%</button>
+      <button class="prox-btn" onclick="selectProx(this, 30)">30%</button>
+      <button class="prox-btn" onclick="selectProx(this, 50)">50%</button>
+      <button class="prox-btn" onclick="selectProx(this, 70)">70%</button>
+      <button class="prox-btn" onclick="selectProx(this, 90)">90%</button>
+    </div>
+    <div class="proximity-grid" style="margin-top:8px;">
+      <button class="prox-btn" onclick="selectProx(this, 20)">20%</button>
+      <button class="prox-btn" onclick="selectProx(this, 40)">40%</button>
+      <button class="prox-btn" onclick="selectProx(this, 60)">60%</button>
+      <button class="prox-btn" onclick="selectProx(this, 80)">80%</button>
+      <button class="prox-btn" onclick="selectProx(this, 100)">100%</button>
+    </div>
+    <div class="play-stop-row">
+      <button class="play-btn" onclick="replayLast()">▶ Play</button>
+      <button class="stop-btn" onclick="stopBeep()">■ Stop</button>
+    </div>
+    <div class="status-bar">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Ready</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Current Settings</div>
+    <div class="info-row"><span>Frequency</span><span id="infoFreq">2800 Hz</span></div>
+    <div class="info-row"><span>Wave</span><span id="infoWave">square</span></div>
+    <div class="info-row"><span>Duration</span><span id="infoDur">10 ms</span></div>
+    <div class="info-row"><span>Proximity</span><span id="infoProx">—</span></div>
+    <div class="info-row"><span>Interval</span><span id="infoInterval">—</span></div>
+    <div class="info-row"><span>Beeps/sec</span><span id="infoBps">—</span></div>
+  </div>
+</div>
+
+<script>
+  let audioCtx = null;
+  let beepBuffer = null;
+  let beepTimer = null;
+  let currentWave = 'square';
+  let isPlaying = false;
+  let lastProximity = 0;
+  const BEEP_DURATION_MS = 10;
+
+  const freqSlider = document.getElementById('freqSlider');
+  const freqDisplay = document.getElementById('freqDisplay');
+
+  freqSlider.addEventListener('input', function() {
+    freqDisplay.innerHTML = freqSlider.value + ' <span class="value-unit">Hz</span>';
+    document.getElementById('infoFreq').textContent = freqSlider.value + ' Hz';
+    if (isPlaying) {
+      buildBuffer();
+    }
+  });
+
+  function setWave(el) {
+    document.querySelectorAll('.wave-btn').forEach(function(b) { b.classList.remove('active'); });
+    el.classList.add('active');
+    currentWave = el.dataset.wave;
+    document.getElementById('infoWave').textContent = currentWave;
+    if (isPlaying) {
+      buildBuffer();
+    }
+  }
+
+  // Unlock audio on first touch — iOS Safari requires this
+  var audioUnlocked = false;
+  document.addEventListener('touchstart', function() {
+    if (!audioUnlocked) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var sb = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+      var s = audioCtx.createBufferSource();
+      s.buffer = sb;
+      s.connect(audioCtx.destination);
+      s.start();
+      audioCtx.resume();
+      audioUnlocked = true;
+    }
+  }, false);
+
+  function ensureAudioCtx() {
+    if (!audioCtx || audioCtx.state === 'closed') {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    var state = audioCtx.state;
+    if (state === 'interrupted') {
+      try { audioCtx.close(); } catch(e) {}
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.resume();
+    }
+    var sb = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+    var s = audioCtx.createBufferSource();
+    s.buffer = sb;
+    s.connect(audioCtx.destination);
+    s.start();
+  }
+
+  function buildBuffer() {
+    var freq = parseInt(freqSlider.value);
+    var sampleRate = audioCtx.sampleRate;
+    var numSamples = Math.floor(sampleRate * BEEP_DURATION_MS / 1000);
+    beepBuffer = audioCtx.createBuffer(1, numSamples, sampleRate);
+    var data = beepBuffer.getChannelData(0);
+    for (var i = 0; i < numSamples; i++) {
+      var t = i / sampleRate;
+      var phase = 2 * Math.PI * freq * t;
+      var sample;
+      switch (currentWave) {
+        case 'sine':
+          sample = Math.sin(phase);
+          break;
+        case 'square':
+          sample = Math.sign(Math.sin(phase));
+          break;
+        case 'triangle':
+          sample = 2 * Math.abs(2 * (t * freq - Math.floor(t * freq + 0.5))) - 1;
+          break;
+        case 'sawtooth':
+          sample = 2 * (t * freq - Math.floor(t * freq + 0.5));
+          break;
+        default:
+          sample = Math.sign(Math.sin(phase));
+      }
+      data[i] = sample * 1.0;
+    }
+  }
+
+  function getBeepInterval(distance) {
+    if (distance <= 0) return 800;
+    var factor = Math.pow((100 - distance) / 100, 2);
+    return Math.round(50 + 750 * factor);
+  }
+
+  function playTick() {
+    if (!audioCtx || !beepBuffer) return;
+    var source = audioCtx.createBufferSource();
+    source.buffer = beepBuffer;
+    source.connect(audioCtx.destination);
+    source.start();
+  }
+
+  function tick(distance) {
+    if (!isPlaying) return;
+    playTick();
+    var interval = getBeepInterval(distance);
+    beepTimer = setTimeout(function() { tick(distance); }, interval);
+  }
+
+  function selectProx(el, distance) {
+    document.querySelectorAll('.prox-btn').forEach(function(b) { b.classList.remove('active'); });
+    el.classList.add('active');
+    startBeep(distance);
+  }
+
+  function startBeep(distance) {
+    stopBeep();
+    lastProximity = distance;
+    ensureAudioCtx();
+    buildBuffer();
+    isPlaying = true;
+
+    var interval = getBeepInterval(distance);
+    var bps = (1000 / interval).toFixed(1);
+
+    document.getElementById('infoProx').textContent = distance + '%';
+    document.getElementById('infoInterval').textContent = interval + ' ms';
+    document.getElementById('infoBps').textContent = bps;
+    document.getElementById('statusDot').classList.add('active');
+    document.getElementById('statusText').textContent = 'Playing at ' + distance + '% — ' + bps + ' beeps/sec';
+
+    tick(distance);
+  }
+
+  function replayLast() {
+    if (lastProximity > 0) {
+      startBeep(lastProximity);
+    }
+  }
+
+  function stopBeep() {
+    isPlaying = false;
+    if (beepTimer) {
+      clearTimeout(beepTimer);
+      beepTimer = null;
+    }
+    document.getElementById('statusDot').classList.remove('active');
+    document.getElementById('statusText').textContent = 'Ready';
+  }
+</script>
+</body>
+</html>
